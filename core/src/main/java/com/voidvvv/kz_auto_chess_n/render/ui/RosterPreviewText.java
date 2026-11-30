@@ -22,9 +22,16 @@ final class RosterPreviewText {
 
     static List<String> shop(RunContext ctx, int slot) {
         UnitData card = ctx.getShop().slotAt(slot);
-        Player player = ctx.getPlayer();
         List<String> lines = UnitInfoText.previewStatsAndSkill(card, ctx.getGameData(), 11);
         lines.add(card.getRace() + " · " + card.getUnitClass());
+        lines.addAll(purchase(ctx, slot));
+        return lines;
+    }
+
+    static List<String> purchase(RunContext ctx, int slot) {
+        UnitData card = ctx.getShop().slotAt(slot);
+        Player player = ctx.getPlayer();
+        List<String> lines = new ArrayList<>();
         int copies = ShopSystem.countSameTemplateStar(player, card.getId(), 1);
         lines.add("已有一星 " + copies + "/3");
         if (!ShopBar.canBuy(ctx, slot)) {

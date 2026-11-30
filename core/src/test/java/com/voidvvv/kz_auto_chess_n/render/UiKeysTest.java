@@ -49,12 +49,14 @@ class UiKeysTest {
     }
 
     @Test
-    @DisplayName("全键集 = 必需 + 加分 + 按钮态（26 键、互异）；文件名 = {id}.png")
+    @DisplayName("全键集 = 必需 + 加分 + 按钮态 + 角色资料（44 键、互异）；文件名 = {id}.png")
     void allKeysAreRequiredPlusBonusWithStableFileNames() {
         List<String> expected = new java.util.ArrayList<String>(ids(UiKeys.REQUIRED));
         expected.addAll(ids(UiKeys.BONUS));
         expected.addAll(ids(UiKeys.BUTTONS));
-        assertThat(UiKeys.ALL).hasSize(26);
+        expected.addAll(ids(UiKeys.CHARACTER_FRAMES));
+        expected.addAll(ids(UiKeys.CHARACTER_ICONS));
+        assertThat(UiKeys.ALL).hasSize(44);
         assertThat(ids(UiKeys.ALL)).containsExactlyElementsOf(expected);
         assertThat(UiKeys.allIds()).isEqualTo(expected);
         Set<String> ids = new HashSet<String>();

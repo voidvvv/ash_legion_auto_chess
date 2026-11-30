@@ -299,7 +299,7 @@ public final class BattleSystem {
         }
         BattleStats baseStats = StatPipeline.deriveBaseline(template, star, scale, sources);
         BattleUnit unit = new BattleUnit(id, template, star, side,
-                data.getSkill(template.getSkillId()), baseStats); // 加载校验保证技能存在
+                data.getSkill(template.getSkillId()), baseStats, scale); // 加载校验保证技能存在
         unit.setPosition(x, y);
         List<EffectData> granted = new ArrayList<EffectData>();
         for (EffectData effect : synergies.getMechanics()) {

@@ -28,14 +28,18 @@ public final class HoverCandidate {
 
     /** 无候选单例（抑制/未命中；模板为 null） */
     public static final HoverCandidate NONE =
-            new HoverCandidate(null, -1, null, false);
+            new HoverCandidate(null, -1, null, false, 1, 1f);
 
     private final Kind kind;
     private final int key;
     private final UnitData template;
     private final boolean enemy;
+    private final int star;
+    private final float waveScale;
 
-    private HoverCandidate(Kind kind, int key, UnitData template, boolean enemy) {
+    private HoverCandidate(Kind kind, int key, UnitData template, boolean enemy, int star, float waveScale) {
+        this.star = star;
+        this.waveScale = waveScale;
         this.kind = kind;
         this.key = key;
         this.template = template;
@@ -46,24 +50,31 @@ public final class HoverCandidate {
     public static HoverCandidate ofPlayerUnit(Unit unit) {
         return new HoverCandidate(Kind.PLAYER_UNIT,
                 unit.getId() * KEY_STRIDE + Kind.PLAYER_UNIT.ordinal(),
-                unit.getTemplate(), false);
+                unit.getTemplate(), false, unit.getStar(), 1f);
     }
 
     /** 敌阵侦察虚影（SHOPPING：WaveSpec 无实体 id，以轮内列表索引为源 id——轮内波次固定，键稳定） */
     public static HoverCandidate ofEnemyPreview(int waveIndex, UnitData template) {
+        return ofEnemyPreview(waveIndex, template, 1, 1f);
+    }
+
+    public static HoverCandidate ofEnemyPreview(int waveIndex, UnitData template, int star, float scale) {
         return new HoverCandidate(Kind.ENEMY_PREVIEW,
                 waveIndex * KEY_STRIDE + Kind.ENEMY_PREVIEW.ordinal(),
-                template, true);
+                template, true, star, scale);
     }
 
     /** 战斗单位（BATTLE：敌我 BattleUnit；id 与玩家名单同一发号空间，敌方标记按 side） */
     public static HoverCandidate ofBattleUnit(BattleUnit unit) {
         return new HoverCandidate(Kind.BATTLE_UNIT,
                 unit.getId() * KEY_STRIDE + Kind.BATTLE_UNIT.ordinal(),
-                unit.getTemplate(), unit.getSide() == Side.ENEMY);
+                unit.getTemplate(), unit.getSide() == Side.ENEMY, unit.getStar(), unit.getWaveScale());
     }
 
     public Kind kind() { return kind; }
+    public int sourceId() { return key / KEY_STRIDE; }
+    public int star() { return star; }
+    public float waveScale() { return waveScale; }
 
     /** 悬停状态机驻留键（&lt;0 = 无候选） */
     public int key() { return key; }

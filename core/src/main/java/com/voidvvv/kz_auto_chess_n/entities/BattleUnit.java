@@ -31,6 +31,7 @@ public final class BattleUnit {
     private final Side side;
     private final SkillData skill;
     private final BattleStats baseStats;
+    private final float waveScale;
 
     private float currentHp;
     private float energy;                 // 0~100，封顶口径 #5
@@ -51,6 +52,12 @@ public final class BattleUnit {
 
     public BattleUnit(int id, UnitData template, int star, Side side,
                       SkillData skill, BattleStats baseStats) {
+        this(id, template, star, side, skill, baseStats, 1f);
+    }
+
+    public BattleUnit(int id, UnitData template, int star, Side side,
+                      SkillData skill, BattleStats baseStats, float waveScale) {
+        this.waveScale = waveScale;
         this.id = id;
         this.template = Objects.requireNonNull(template, "template 不能为 null");
         this.star = star;
@@ -69,6 +76,7 @@ public final class BattleUnit {
     public int getId() { return id; }
     public UnitData getTemplate() { return template; }
     public int getStar() { return star; }
+    public float getWaveScale() { return waveScale; }
     public Side getSide() { return side; }
     public SkillData getSkill() { return skill; }
     public BattleStats getBaseStats() { return baseStats; }

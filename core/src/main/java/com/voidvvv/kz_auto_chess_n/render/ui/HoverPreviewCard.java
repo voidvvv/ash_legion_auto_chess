@@ -3,10 +3,11 @@ package com.voidvvv.kz_auto_chess_n.render.ui;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.scenes.scene2d.Actor;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.math.Rectangle;
 import com.voidvvv.kz_auto_chess_n.command.PlacementTarget;
 import com.voidvvv.kz_auto_chess_n.entities.Unit;
 import com.voidvvv.kz_auto_chess_n.command.RunContext;
-import com.voidvvv.kz_auto_chess_n.data.EquipmentData;
 import com.voidvvv.kz_auto_chess_n.data.GameData;
 import com.voidvvv.kz_auto_chess_n.data.UnitData;
 import com.voidvvv.kz_auto_chess_n.entities.GamePhase;
@@ -20,19 +21,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * 悬停预览卡（Phase 5.1 R1，裁决 A：固定锚、不跟随鼠标、只读精简；feedback04 敌方悬停）。
- * 棋盘域/商店卡各一锚点、各一 {@link HoverStateMachine}（两源互斥——单指针不同时悬停多处，棋盘源优先）；
- * 棋子卡行集由 {@link UnitInfoText#previewLines} 生成（模板级，不含 spend/已穿装备——R1 口径限于棋子卡）。
- * 2026-11-21 主人整改：v5 全量文案（机制通道 17 词）后棋子卡<b>完整容纳全部文本不截断</b>——
- * 卡高自适应行数（棋盘卡 9 列/商店卡 11 列，卡内字号 0.75×＝9px），最长真实组合由
- * UnitInfoTextSeedDataTest 的容量断言锁定（27/24 行 ≤ 锚区 252/224）。
- * UI 抽屉化批3（Q5）：feedback07 的<b>背包格装备卡（第三源）退役</b>——装备信息改在抽屉装备区
- * 「大图预览 + 可滚动描述」呈现（{@code DrawerEquipSection}），其行集 / 悬停归一断言迁至 DrawerEquipTextTest。
- * 棋盘候选经 {@link HoverCandidate} 携带模板（feedback04：敌方虚影/敌侧战斗单位无玩家
- * 实例，不回查名单——名单核验移至查询侧重命中）；敌方候选首行加"（敌方）"标记。
- * 非模态瞬态：uiStage 最上层普通 Actor，无输入监听、不阻断任何交互。
- */
+/** Input-transparent character preview and separate deployment forecast. */
 public final class HoverPreviewCard extends Actor {
 
     /** 卡内行高（正文楷体 8.5px；9px 行距保住既有容量锚点：27 行 ≤ 252） */
@@ -53,6 +42,10 @@ public final class HoverPreviewCard extends Actor {
     private final HoverStateMachine boardHover = new HoverStateMachine();
     private final HoverStateMachine shopHover = new HoverStateMachine();
     private List<String> lines = Collections.emptyList();
+    private CharacterCard card;
+    private boolean ribbon;
+    private float drawerOpening;
+    private boolean largeNotice;
     private float drawX;
     private float drawY;
     private float drawW;
@@ -63,11 +56,12 @@ public final class HoverPreviewCard extends Actor {
     public HoverPreviewCard(Assets assets, Supplier<RunContext> context) {
         this.assets = assets;
         this.context = context;
+        setTouchable(Touchable.disabled);
     }
 
     /** 是否有可见卡（品质改造 §1.5b：展开通知与其重叠时暂停绘制通知） */
     public boolean hasVisibleCard() {
-        return !lines.isEmpty();
+        return card != null || !lines.isEmpty();
     }
 
     /** 可见卡矩形（缓存数组零分配，{x, y, w, h} 取整像素；无可见卡时内容无意义） */
@@ -97,26 +91,44 @@ public final class HoverPreviewCard extends Actor {
         recompute(ctx, boardCandidate);
     }
 
-    /** 行集与卡位重算（优先级：棋盘 > 商店——单指针物理互斥，优先级为防御性定义；
-     *  可见键必等于本帧候选键——update 在候选变化帧即时清可见） */
-    private void recompute(RunContext ctx, HoverCandidate boardCandidate) {
-        if (boardHover.visibleId() >= 0) {
-            lines = boardCandidate.isEnemy() ? RosterPreviewText.enemy(ctx, boardCandidate.template())
-                    : boardCardLines(boardCandidate.template(), false,
-                    ctx.getGameData());
-            placeAdaptive(BoardGeometry.BOARD_HOVER_X, BoardGeometry.BOARD_HOVER_Y,
-                    BoardGeometry.BOARD_HOVER_W, BoardGeometry.BOARD_HOVER_H);
-            return;
-        }
-        UnitData shopTemplate = shopHover.visibleId() >= 0
-                ? ctx.getShop().slotAt(shopHover.visibleId()) : null;
-        if (shopTemplate != null) {
-            lines = RosterPreviewText.shop(ctx, shopHover.visibleId());
-            placeAdaptive(BoardGeometry.SHOP_HOVER_X, BoardGeometry.SHOP_HOVER_Y,
-                    BoardGeometry.SHOP_HOVER_W, BoardGeometry.SHOP_HOVER_H);
-            return;
-        }
+    public void fit(float drawerProgress, boolean noticeOpen) {
+        drawerOpening = drawerProgress;
+        largeNotice = noticeOpen;
+    }
+
+    public void reset() {
+        boardHover.update(-1, true, 0);
+        shopHover.update(-1, true, 0);
+        card = null;
         lines = Collections.emptyList();
+    }
+
+    private void recompute(RunContext ctx, HoverCandidate candidate) {
+        lines = Collections.emptyList();
+        int slot = shopHover.visibleId();
+        boolean board = boardHover.visibleId() >= 0;
+        UnitData template = board ? candidate.template() : slot < 0 ? null : ctx.getShop().slotAt(slot);
+        if (template == null) {
+            card = null;
+            return;
+        }
+        int star = board ? candidate.star() : 1;
+        boolean enemy = board && candidate.isEnemy();
+        float scale = enemy ? candidate.waveScale() : 1f;
+        if (card == null || card.unit != template || card.star != star || card.enemy != enemy || card.waveScale != scale) {
+            card = new CharacterCard(template, star, enemy, scale, ctx.getGameData());
+        }
+        Rectangle safe = ReferenceViewport.usable(getStage().getViewport());
+        Rectangle primary = new Rectangle(20, 87, CharacterCard.COMPACT_WIDTH, CharacterCard.COMPACT_HEIGHT);
+        Rectangle secondary = new Rectangle(20, 8, CharacterCard.COMPACT_WIDTH, CharacterCard.RIBBON_HEIGHT);
+        boolean drawerOverlap = drawerOpening * DrawerGeometry.SLIDE_PX > 18;
+        ribbon = drawerOverlap || largeNotice || !ReferenceViewport.fits(safe, primary);
+        Rectangle chosen = ribbon ? secondary : primary;
+        if (!ReferenceViewport.fits(safe, chosen)) {
+            card = null;
+            return;
+        }
+        place((int) chosen.x, (int) chosen.y, (int) chosen.width, (int) chosen.height);
     }
 
     /** 棋盘域卡行集（纯静态，headless 可测）：previewLines 折行 → 敌方加首行标记——全量不截断
@@ -142,9 +154,9 @@ public final class HoverPreviewCard extends Actor {
         RunContext ctx = context.get();
         Unit unit = ctx.getPlayer().getUnitById(unitId);
         if (unit == null) return;
+        card = null;
         lines = RosterPreviewText.drop(ctx, unit, (PlacementTarget.Cell) target);
-        placeAdaptive(BoardGeometry.SHOP_HOVER_X, BoardGeometry.SHOP_HOVER_Y,
-                BoardGeometry.SHOP_HOVER_W, BoardGeometry.SHOP_HOVER_H);
+        placeAdaptive(432, 93, 166, 91);
     }
 
     private void place(int x, int y, int w, int h) {
@@ -166,6 +178,10 @@ public final class HoverPreviewCard extends Actor {
 
     @Override
     public void draw(Batch batch, float parentAlpha) {
+        if (card != null) {
+            card.compact(assets, batch, drawX, drawY, ribbon);
+            return;
+        }
         if (lines.isEmpty()) {
             return;
         }

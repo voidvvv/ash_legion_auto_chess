@@ -279,7 +279,7 @@ public final class SkillExecutor {
     }
 
     /**
-     * 击退（薄执行，K13）：KNOCKBACK_IMMUNE 机制（经 startBattle 下发）或已倒地（CP17 起判定）/清扫者不动；
+     * 击退（K13）：入选目标须可行动（倒地者已在目标选择时排除）；结算再排除清扫者和击退免疫者。
      * 方向 = 主轴远离施放者（|dx|≥|dy| 取 x 向，否则 y 向；同格不动），
      * 逐格 removeFromGrid+placeUnit，目标格被占/越界即止（保留已推进格）。
      */

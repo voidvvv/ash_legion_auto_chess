@@ -1,10 +1,10 @@
 {
   "coordinates": "Integer [x,y,width,height], from image top left.",
   "counts": {
-    "total": 605,
-    "delivered": 605,
+    "total": 623,
+    "delivered": 623,
     "by_category": {
-      "ui": 21,
+      "ui": 39,
       "button": 6,
       "equipment": 8,
       "synergy": 8,
@@ -23,6 +23,24 @@
     }
   },
   "assets": [
+    {"category": "ui", "old_key": "ui_character_frame_cost_1", "replacement_key": "ui_character_frame_cost_1", "size": [36, 36], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_frame_cost_1.png", "nine_patch": [8, 8, 8, 8]},
+    {"category": "ui", "old_key": "ui_character_frame_cost_2", "replacement_key": "ui_character_frame_cost_2", "size": [36, 36], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_frame_cost_2.png", "nine_patch": [8, 8, 8, 8]},
+    {"category": "ui", "old_key": "ui_character_frame_cost_3", "replacement_key": "ui_character_frame_cost_3", "size": [36, 36], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_frame_cost_3.png", "nine_patch": [8, 8, 8, 8]},
+    {"category": "ui", "old_key": "ui_character_frame_cost_4", "replacement_key": "ui_character_frame_cost_4", "size": [36, 36], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_frame_cost_4.png", "nine_patch": [8, 8, 8, 8]},
+    {"category": "ui", "old_key": "ui_character_frame_cost_5", "replacement_key": "ui_character_frame_cost_5", "size": [36, 36], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_frame_cost_5.png", "nine_patch": [8, 8, 8, 8]},
+    {"category": "ui", "old_key": "ui_character_frame_boss", "replacement_key": "ui_character_frame_boss", "size": [36, 36], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_frame_boss.png", "nine_patch": [8, 8, 8, 8]},
+    {"category": "ui", "old_key": "ui_character_star", "replacement_key": "ui_character_star", "size": [12, 12], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_star.png"},
+    {"category": "ui", "old_key": "ui_character_stat_hp", "replacement_key": "ui_character_stat_hp", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_hp.png"},
+    {"category": "ui", "old_key": "ui_character_stat_attack", "replacement_key": "ui_character_stat_attack", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_attack.png"},
+    {"category": "ui", "old_key": "ui_character_stat_armor", "replacement_key": "ui_character_stat_armor", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_armor.png"},
+    {"category": "ui", "old_key": "ui_character_stat_attack_speed", "replacement_key": "ui_character_stat_attack_speed", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_attack_speed.png"},
+    {"category": "ui", "old_key": "ui_character_stat_range", "replacement_key": "ui_character_stat_range", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_range.png"},
+    {"category": "ui", "old_key": "ui_character_stat_move_speed", "replacement_key": "ui_character_stat_move_speed", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_move_speed.png"},
+    {"category": "ui", "old_key": "ui_character_stat_lifesteal", "replacement_key": "ui_character_stat_lifesteal", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_lifesteal.png"},
+    {"category": "ui", "old_key": "ui_character_stat_energy_gain_rate", "replacement_key": "ui_character_stat_energy_gain_rate", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_energy_gain_rate.png"},
+    {"category": "ui", "old_key": "ui_character_stat_skill_power", "replacement_key": "ui_character_stat_skill_power", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_skill_power.png"},
+    {"category": "ui", "old_key": "ui_character_stat_crit_chance", "replacement_key": "ui_character_stat_crit_chance", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_crit_chance.png"},
+    {"category": "ui", "old_key": "ui_character_stat_crit_damage", "replacement_key": "ui_character_stat_crit_damage", "size": [16, 16], "usage": "角色资料", "path": "art/generated_v2/ui/ui_character_stat_crit_damage.png"},
     {
       "category": "unit",
       "old_key": "unit_warrior_01_idle_0",

@@ -176,10 +176,10 @@ class GeneratedArtTest {
     }
 
     @Test
-    @DisplayName("清单对账：605/605 全量 key（含栅格化字体页）；全部 path 指向 generated_v2")
+    @DisplayName("清单对账：623/623 全量 key（含栅格化字体页）；全部 path 指向 generated_v2")
     void manifestCoversAllKeysUnderGeneratedRoot() throws Exception {
         GeneratedArt art = manifestArt();
-        assertThat(art.entryCount()).isEqualTo(605);
+        assertThat(art.entryCount()).isEqualTo(623);
         for (String key : art.keys()) {
             assertThat(art.entry(key).path()).as("%s path 在 generated_v2 下", key)
                     .startsWith("art/generated_v2/");
