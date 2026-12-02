@@ -118,6 +118,11 @@ public final class SynergyPanel extends Group {
     }
 
     /** 每帧刷新（行变更才重建列表——渲染段零额外分配；激活行同步收集羁绊 id 供图标接线） */
+    public String referenceSummary() {
+        return lastEmpty || activeRows.isEmpty() ? "未激活羁绊"
+                : activeRows.get(0).getName() + " · " + activeRows.get(0).getThresholdCount() + " 人档生效";
+    }
+
     public void refresh(RunContext ctx) {
         refresh(ctx, false);
     }

@@ -37,6 +37,13 @@ import com.voidvvv.kz_auto_chess_n.render.ui.DrawerGeometry;
 import com.voidvvv.kz_auto_chess_n.render.ui.DrawerPanel;
 import com.voidvvv.kz_auto_chess_n.render.ui.EquipPendingState;
 import com.voidvvv.kz_auto_chess_n.render.ui.HoverPreviewCard;
+import com.voidvvv.kz_auto_chess_n.render.ui.BattleReferenceInput;
+import com.voidvvv.kz_auto_chess_n.render.ui.ReferenceOverlay;
+import com.voidvvv.kz_auto_chess_n.render.ui.ReferenceViewport;
+import com.voidvvv.kz_auto_chess_n.render.ui.ReferenceWidgets;
+import com.voidvvv.kz_auto_chess_n.command.RefreshShopCommand;
+import com.voidvvv.kz_auto_chess_n.command.BuyUnitCommand;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.voidvvv.kz_auto_chess_n.render.ui.NotificationPanel;
 import com.voidvvv.kz_auto_chess_n.render.ui.PauseMenuDialog;
 import com.voidvvv.kz_auto_chess_n.render.ui.ResultBanner;
@@ -109,6 +116,14 @@ public final class BattleScreen implements Screen {
     private final RunEndPanel runEndPanel;
     private final ShopBar shopBar;
     private final SynergyPanel synergyPanel;
+    private final ReferenceOverlay reference;
+    private final ReferenceWidgets.Action currentTraits;
+    private final ReferenceWidgets.Action inspectRoster;
+    private final Label traitSummary;
+    private BattleReferenceInput referenceInput;
+    private boolean combinedReference;
+    private GamePhase referencePhase;
+    private RunContext referenceContext;
     private final NotificationPanel notificationPanel;
     private final HoverPreviewCard hoverPreview; // Phase 5.1 R1：悬停预览卡（uiStage 最上层瞬态）
     private final ChestDialog chestDialog;
@@ -225,6 +240,7 @@ public final class BattleScreen implements Screen {
             @Override
             public boolean scrolled(float amountX, float amountY) {
                 boolean blocked = paused || dialogManager.isShowing() || transitionController.isInputBlocked();
+                if (referenceOpen()) return !blocked && super.scrolled(amountX, amountY);
                 screenToStageCoordinates(wheelPosition.set(Gdx.input.getX(), Gdx.input.getY()));
                 drawerPanel.syncWheelFocus(this, blocked ? null : hit(wheelPosition.x, wheelPosition.y, true));
                 return !blocked && super.scrolled(amountX, amountY);
@@ -261,6 +277,20 @@ public final class BattleScreen implements Screen {
         this.synergyPanel = new SynergyPanel(assets, contextSupplier());
         this.notificationPanel = new NotificationPanel(assets, contextSupplier(), commandManager);
         this.hoverPreview = new HoverPreviewCard(assets, contextSupplier());
+        this.reference = new ReferenceOverlay(assets);
+        this.currentTraits = new ReferenceWidgets.Action(assets, "当前羁绊", () -> {
+            if (combinedReference) reference.showMenu(runContext);
+            else reference.showCurrent(runContext);
+        });
+        this.inspectRoster = new ReferenceWidgets.Action(assets, "棋子资料", () -> reference.showRoster(runContext));
+        this.traitSummary = new Label("", new Label.LabelStyle(assets.uiFont(), com.badlogic.gdx.graphics.Color.LIGHT_GRAY));
+        traitSummary.setTouchable(com.badlogic.gdx.scenes.scene2d.Touchable.disabled);
+        commandManager.addListener((command, success) -> {
+            if (success && (command instanceof RefreshShopCommand || command instanceof BuyUnitCommand)) {
+                hoverPreview.reset();
+                reference.shopChanged();
+            }
+        });
         // 开战转场装配（battle §二 / render §5.6）：收点先于控制器构造（控制器持有其引用）
         this.inputCatcher = new Actor(); // 无绘制；空 ClickListener 即消费点击（ResultBanner.ClickCatcher 先例）
         this.inputCatcher.setSize(BoardGeometry.VIRTUAL_W, BoardGeometry.VIRTUAL_H);
@@ -350,6 +380,15 @@ public final class BattleScreen implements Screen {
                 synergyPanel, notificationPanel, unscaledLayer, hoverPreview, inputCatcher)) {
             uiStage.addActor(actor);
         }
+        hoverPreview.remove();
+        UnscaledLayer readingLayer = new UnscaledLayer(GameBalance.RENDER_GLOBAL_SCALE);
+        readingLayer.addActor(hoverPreview);
+        readingLayer.addActor(currentTraits);
+        readingLayer.addActor(inspectRoster);
+        readingLayer.addActor(traitSummary);
+        readingLayer.addActor(reference);
+        uiStage.getRoot().addActorBefore(inputCatcher, readingLayer);
+        synergyPanel.setVisible(false);
         applyGlobalUiScale(uiStage); // UI 整体缩小（2026-11-21 主人反馈）：与世界域 zoom 同系数同中心
         applyGlobalUiScale(dialogManager.getStage()); // 弹窗域（chest/暂停）同缩放
     }
@@ -449,11 +488,59 @@ public final class BattleScreen implements Screen {
         // 抽屉外点击观察者夹在 dialogStage 与 uiStage 之间——永不吃事件（透传），只多「看见」一遍
         InputMultiplexer multiplexer = new InputMultiplexer();
         multiplexer.addProcessor(dialogManager.getStage());
+        referenceInput = new BattleReferenceInput(uiStage, reference, shopBar, () -> boardProcessor,
+                contextSupplier(), this::referenceAllowed, inspectRoster, currentTraits);
+        multiplexer.addProcessor(referenceInput);
         multiplexer.addProcessor(drawerOutsideTouch);
         multiplexer.addProcessor(uiStage);
         multiplexer.addProcessor(boardProcessor);
         multiplexer.addProcessor(keyProcessor);
         Gdx.input.setInputProcessor(multiplexer);
+    }
+
+    private boolean referenceOpen() {
+        return reference != null && reference.isOpen();
+    }
+
+    private boolean referenceAllowed() {
+        if (runContext == null || paused || dialogManager.isShowing() || transitionController.isInputBlocked()) {
+            return false;
+        }
+        GamePhase phase = runContext.getRunState().getPhase();
+        return (phase == GamePhase.SHOPPING || phase == GamePhase.BATTLE)
+                && (boardProcessor == null || !boardProcessor.isDragging());
+    }
+
+    private void syncReference(GamePhase phase) {
+        if (referencePhase != phase || referenceContext != runContext) {
+            reference.close();
+            hoverPreview.reset();
+            referencePhase = phase;
+            referenceContext = runContext;
+        }
+        boolean allowed = referenceAllowed();
+        reference.fit();
+        reference.tick(runContext, !allowed);
+        if (referenceInput != null) referenceInput.tick();
+        com.badlogic.gdx.math.Rectangle safe = ReferenceViewport.usable(uiStage.getViewport());
+        float end = Math.min(632, safe.x + safe.width);
+        float start = Math.max(472, safe.x);
+        float height = ReferenceViewport.target(uiStage.getViewport());
+        float width = (end - start - 4) / 2;
+        boolean stacked = width < height;
+        float y = Math.min(188, safe.y + safe.height) - height;
+        float available = end - start;
+        currentTraits.setBounds(start, y, stacked ? available : width, height);
+        inspectRoster.setBounds(stacked ? start : start + width + 4, stacked ? y - height - 3 : y,
+                stacked ? available : width, height);
+        currentTraits.setVisible(allowed && !referenceOpen() && available >= height);
+        combinedReference = stacked && inspectRoster.getY() < Math.max(86, safe.y);
+        inspectRoster.setVisible(currentTraits.isVisible() && !combinedReference);
+        currentTraits.setText(combinedReference ? "资料与羁绊" : "当前羁绊");
+        traitSummary.setBounds(start, y - 29, available, 20);
+        int hold = referenceInput == null ? 0 : referenceInput.holdPercent();
+        traitSummary.setText(hold == 0 ? synergyPanel.referenceSummary() : "展开阅读 " + hold + "%");
+        traitSummary.setVisible(currentTraits.isVisible() && !stacked && y - 29 >= 86);
     }
 
     @Override
@@ -537,10 +624,11 @@ public final class BattleScreen implements Screen {
         synergyPanel.refresh(runContext, frozen); // 批7：行悬停 tooltip 的模态抑制位
         notificationPanel.syncBattle(runContext.getBattleState()); // §1.5b：先同步战斗引用再刷事件（附着守卫）
         notificationPanel.refresh(runContext);
-        hoverPreview.refresh(drawerController.progress() > 0f ? HoverCandidate.NONE // Q9：抽屉展开时压制备战期棋盘悬停卡
-                        : boardProcessor == null ? HoverCandidate.NONE : boardProcessor.getHoverCandidate(),
-                shopBar.getHoveredSlot(),
-                frozen, frozen ? 0f : delta); // R1+feedback04：候选/槽位/冻结位（§5.3-8；背包源随 ③ 退役——批3）
+        syncReference(phase);
+        boolean hidePreview = !referenceAllowed() || referenceOpen() || boardProcessor != null && boardProcessor.isDragging();
+        hoverPreview.fit(drawerController.progress(), notificationPanel.isLargeMode());
+        hoverPreview.refresh(boardProcessor == null ? HoverCandidate.NONE : boardProcessor.getHoverCandidate(),
+                shopBar.getHoveredSlot(), hidePreview, hidePreview ? 0f : delta);
         if (!frozen && dragFromBench && phase == GamePhase.SHOPPING) {
             hoverPreview.showDropPreview(boardProcessor.getDragUnitId(), boardProcessor.getDropPreview());
         }
@@ -552,9 +640,7 @@ public final class BattleScreen implements Screen {
         notificationPanel.setDrawSuppressed(NotificationPanel.suppressedByLayout(
                 drawerController.progress() > 0f,
                 NotificationPanel.isResultOrEndPhase(runContext.getRunState().getPhase()),
-                dialogManager.isShowing())
-                || NotificationPanel.overlapsVisibleHoverCard(notificationPanel.isLargeMode(),
-                        hoverPreview.hasVisibleCard() ? hoverPreview.visibleCardRect() : null));
+                dialogManager.isShowing()));
         resultBanner.setVisible(phase == GamePhase.RESULT);
         if (phase == GamePhase.RESULT && runContext.getBattleState() != null) {
             boolean chestPending = runContext.getRunState().getPendingChest() != null; // §1.4 两处只显其一
@@ -565,8 +651,6 @@ public final class BattleScreen implements Screen {
         syncChestDialog(phase);
         runEndPanel.setVisible(phase == GamePhase.RUN_END);
         uiStage.act(delta);
-        synergyPanel.syncTooltip(runContext, paused || dialogManager.isShowing() || transitionController.isInputBlocked(),
-                hoverPreview.hasVisibleCard() ? hoverPreview.visibleCardRect() : null);
         uiStage.getViewport().apply();
         uiStage.draw();
         dialogManager.act(delta);

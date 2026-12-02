@@ -1,7 +1,6 @@
 package com.voidvvv.kz_auto_chess_n.render.ui;
 
 import com.voidvvv.kz_auto_chess_n.config.GameBalance;
-import com.voidvvv.kz_auto_chess_n.data.BaseStats;
 import com.voidvvv.kz_auto_chess_n.data.EffectData;
 import com.voidvvv.kz_auto_chess_n.data.EffectTarget;
 import com.voidvvv.kz_auto_chess_n.data.GameData;
@@ -53,7 +52,7 @@ public final class DrawerInfoText {
         }
         List<String> lines = new ArrayList<String>();
         UnitData template = unit.getTemplate();
-        BaseStats stats = template.getBaseStats();
+        com.voidvvv.kz_auto_chess_n.entities.BattleStats stats = CharacterSheet.baseline(template, unit.getStar());
         lines.add(template.getName() + " " + unit.getStar() + "星（" + template.getCost()
                 + "费）· 累计花费 " + unit.getSpend());
         lines.add("生命 " + UnitInfoText.numberText(stats.getHp()) + "   攻击 " + UnitInfoText.numberText(stats.getAttack())
@@ -62,7 +61,7 @@ public final class DrawerInfoText {
                 + "   移速 " + UnitInfoText.numberText(stats.getMoveSpeed()));
         SkillData skill = data.getSkill(template.getSkillId());
         if (skill != null) {
-            lines.add("技能 " + skill.getName() + "：" + skill.getDesc());
+            lines.addAll(CharacterSheet.full(template, skill, unit.getStar()));
         }
         return lines;
     }

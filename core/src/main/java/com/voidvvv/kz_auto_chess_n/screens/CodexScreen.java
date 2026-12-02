@@ -2,6 +2,12 @@ package com.voidvvv.kz_auto_chess_n.screens;
 
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputMultiplexer;
+import com.voidvvv.kz_auto_chess_n.render.ui.ReferenceOverlay;
+import com.voidvvv.kz_auto_chess_n.render.ui.ReferenceViewport;
+import com.voidvvv.kz_auto_chess_n.render.ui.ReferenceWidgets;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -33,6 +39,8 @@ public final class CodexScreen implements Screen {
     private final GameData data;
     private final MetaService metaService;
     private final Stage stage;
+    private final ReferenceOverlay reference;
+    private final ReferenceWidgets.Action traits;
     private final List<String> lines = new ArrayList<String>();
 
     public CodexScreen(Game game, Assets assets, GameData data, MetaService metaService) {
@@ -44,6 +52,10 @@ public final class CodexScreen implements Screen {
         Actor back = new BackButton();
         back.setPosition(12f, 12f);
         stage.addActor(back);
+        reference = new ReferenceOverlay(assets);
+        traits = new ReferenceWidgets.Action(assets, "羁绊", () -> reference.showIndex(data, null));
+        stage.addActor(traits);
+        stage.addActor(reference);
         Set<String> unlocked = metaService.unlockedSceneIds(data);
         for (HeroData hero : data.getHeroes().values()) {
             lines.addAll(codexHeroLines(hero, metaService.getProfile(), data));
@@ -55,7 +67,20 @@ public final class CodexScreen implements Screen {
 
     @Override
     public void show() {
-        Gdx.input.setInputProcessor(stage);
+        Gdx.input.setInputProcessor(new InputMultiplexer(new InputAdapter() {
+            @Override public boolean keyDown(int key) {
+                if (reference.key(key, false)) return true;
+                if (key == Input.Keys.BACK || key == Input.Keys.ESCAPE) {
+                    leave();
+                    return true;
+                }
+                if (key == Input.Keys.ENTER || key == Input.Keys.SPACE) {
+                    traits.activate();
+                    return true;
+                }
+                return false;
+            }
+        }, stage));
     }
 
     @Override
@@ -64,12 +89,18 @@ public final class CodexScreen implements Screen {
         stage.getBatch().begin();
         assets.titleFont().draw(stage.getBatch(), "图鉴", 0f, 342f,
                 BoardGeometry.VIRTUAL_W, com.badlogic.gdx.utils.Align.center, false);
-        float y = BoardGeometry.VIRTUAL_H - 26f;
+        float y = BoardGeometry.VIRTUAL_H - 64f;
         for (int i = 0; i < lines.size() && y > 44f; i++) {
             assets.bodyFont().draw(stage.getBatch(), lines.get(i), 16f, y);
             y -= 14f;
         }
         stage.getBatch().end();
+        reference.fit();
+        com.badlogic.gdx.math.Rectangle safe = ReferenceViewport.usable(stage.getViewport());
+        float target = ReferenceViewport.target(stage.getViewport());
+        float top = Math.min(346, safe.y + safe.height);
+        traits.setBounds(safe.x + safe.width - Math.max(104, target), top - target, Math.max(104, target), target);
+        traits.setVisible(!reference.isOpen());
         stage.act(delta);
         stage.draw();
     }
@@ -96,15 +127,19 @@ public final class CodexScreen implements Screen {
         stage.dispose();
     }
 
+    private void leave() {
+        game.setScreen(new MainMenuScreen(game, assets, data, metaService));
+    }
+
     private final class BackButton extends Actor {
         private final ClickListener listener;
 
         BackButton() {
-            setSize(96f, 28f);
+            setSize(96f, 44f);
             this.listener = new ClickListener() {
                 @Override
                 public void clicked(InputEvent event, float x, float y) {
-                    game.setScreen(new MainMenuScreen(game, assets, data, metaService));
+                    leave();
                 }
             };
             addListener(listener);
@@ -114,7 +149,7 @@ public final class CodexScreen implements Screen {
         public void draw(Batch batch, float parentAlpha) {
             com.voidvvv.kz_auto_chess_n.render.ButtonArt.drawShell(batch, assets, listener,
                     getX(), getY(), getWidth(), getHeight(), parentAlpha, false);
-            assets.uiFont().draw(batch, "返回", getX(), getY() + 19f, getWidth(),
+            assets.uiFont().draw(batch, "返回", getX(), getY() + 26f, getWidth(),
                     com.badlogic.gdx.utils.Align.center, false);
         }
     }

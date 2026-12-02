@@ -84,6 +84,29 @@ public final class ShopBar extends Group {
     }
 
     /** 悬停中的商店槽位（R1）；无悬停 = -1（空槽/非 SHOPPING 的归一在 HoverPreviewCard.refresh） */
+    public int slotAtScreen(int screenX, int screenY) {
+        if (!isVisible() || getStage() == null) return -1;
+        com.badlogic.gdx.math.Vector2 p = getStage().screenToStageCoordinates(
+                new com.badlogic.gdx.math.Vector2(screenX, screenY));
+        getStage().getRoot().stageToLocalCoordinates(p);
+        com.badlogic.gdx.math.Vector2 local = parentToLocalCoordinates(p);
+        Actor target = hit(local.x, local.y, true);
+        return target instanceof ShopCard ? ((ShopCard) target).slot : -1;
+    }
+
+    public int focusedSlot(Actor actor) {
+        return actor instanceof ShopCard ? ((ShopCard) actor).slot : -1;
+    }
+
+    public void focusSlot(int slot) {
+        int index = Math.max(0, Math.min(GameBalance.SHOP_SLOTS - 1, slot));
+        getStage().setKeyboardFocus(getChildren().get(index));
+    }
+
+    public void buyFromKeyboard(int slot) {
+        if (canBuy(context.get(), slot)) commandManager.addCommand(new BuyUnitCommand(slot));
+    }
+
     public int getHoveredSlot() {
         return hoveredSlot;
     }
@@ -130,7 +153,7 @@ public final class ShopBar extends Group {
             this.slot = slot;
             setSize(CARD_W, CARD_H);
             setPosition(CARD_X0 + slot * (CARD_W + CARD_GAP), 4f);
-            addListener(new ClickListener() {
+            addListener(new ClickListener(com.badlogic.gdx.Input.Buttons.LEFT) {
                 private long pressedAt;
                 @Override
                 public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
@@ -149,7 +172,7 @@ public final class ShopBar extends Group {
                 }
                 private boolean heldForPreview() {
                     return com.badlogic.gdx.utils.TimeUtils.timeSinceNanos(pressedAt)
-                            >= HoverStateMachine.DELAY_SECONDS * 1_000_000_000L;
+                            >= 450_000_000L;
                 }
             });
             addListener(new InputListener() { // R1 悬停槽位轨迹（Scene2D enter/exit）
@@ -188,6 +211,10 @@ public final class ShopBar extends Group {
                 batch.setColor(star.r, star.g, star.b, parentAlpha);
                 batch.draw(assets.region(PlaceholderKeys.unitFrame(template.getId(), PlaceholderKeys.ANIM_IDLE, 0)),
                         getX() + 4f, getY() + 18f, 32f, 32f);
+            }
+            if (getStage() != null && getStage().getKeyboardFocus() == this) {
+                batch.setColor(Color.GOLD);
+                batch.draw(assets.region(PlaceholderKeys.WHITE), getX() + 4, getY() + 2, getWidth() - 8, 2);
             }
             batch.setColor(old);
             int copies = countSameTemplateStar1(ctx, template.getId());

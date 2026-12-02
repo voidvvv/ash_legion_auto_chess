@@ -49,6 +49,7 @@ public final class BoardInputProcessor implements InputProcessor {
         float currentScreenX;
         float currentScreenY;
         boolean dragging; // 已出死区
+        boolean tapCancelled;
 
         DragContext(int unitId, PlacementTarget source, float x, float y) {
             this.unitId = unitId;
@@ -157,7 +158,7 @@ public final class BoardInputProcessor implements InputProcessor {
             return false;
         }
         if (!drag.dragging) {
-            if (unitClickListener != null) {
+            if (!drag.tapCancelled && unitClickListener != null) {
                 unitClickListener.accept(drag.unitId); // 死区内松手 = 点击（input §2.4：查看详情/装备落点）
             }
             return true;
@@ -252,6 +253,23 @@ public final class BoardInputProcessor implements InputProcessor {
     }
 
     /** SHOPPING 候选：玩家棋子优先（区域互斥——虚影仅敌区行 0~2，玩家区行 4~6 + 抽屉头像条） */
+    /** Cancel a moved inspection tap while preserving the original drag threshold. */
+    public void cancelTap(int pointer) {
+        DragContext drag = drags.get(pointer);
+        if (drag != null) drag.tapCancelled = true;
+    }
+
+    public HoverCandidate inspectAt(int screenX, int screenY) {
+        if (isDragging() || modalBlocked.getAsBoolean()) return HoverCandidate.NONE;
+        RunContext ctx = context.get();
+        unproject(screenX, screenY);
+        switch (ctx.getRunState().getPhase()) {
+            case SHOPPING: return shoppingCandidateAt(touch.x, touch.y, screenX, screenY, ctx);
+            case BATTLE: return battleCandidateAt(touch.x, touch.y, ctx);
+            default: return HoverCandidate.NONE;
+        }
+    }
+
     private HoverCandidate shoppingCandidateAt(float vx, float vy, int screenX, int screenY, RunContext ctx) {
         Unit player = unitAt(screenX, screenY, vx, vy, ctx);
         if (player != null) {
@@ -265,7 +283,7 @@ public final class BoardInputProcessor implements InputProcessor {
         for (int i = 0; i < wave.size(); i++) {
             WaveSpec spec = wave.get(i);
             if (spec.getGridX() == cell[0] && spec.getGridY() == cell[1]) {
-                return HoverCandidate.ofEnemyPreview(i, spec.getTemplate());
+                return HoverCandidate.ofEnemyPreview(i, spec.getTemplate(), spec.getStar(), spec.getScale());
             }
         }
         return HoverCandidate.NONE;

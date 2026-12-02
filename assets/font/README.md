@@ -156,3 +156,11 @@ UI 标签/数值/按钮用宋体，整体字号调小**。原单套 Fusion Pixel
 | `OFL-LICENSE.txt` / `licenses/ark-pixel-OFL.txt` 等 | **历史 Fusion Pixel 许可**（已不加载；保留合规档案） |
 
 来源、覆盖、构建与视觉验证记录见 `docs/font_roles_report_2026-11-25.md`。
+
+
+## 事项 #34 角色资料
+
+角色资料增加限字黑体标题和独立楷体阅读字档。前者使用 `reference-title.txt`，
+正文与界面数字沿原字体职责。原三份 TTF 的既有字形保留。新增角色资料与羁绊说明所需的
+少量缺字使用本仓库已有的 Fusion Pixel 简中字体补齐，每个补字按目标字库的 units-per-em
+映射；许可见本目录 `OFL-LICENSE.txt`。上文的字数、文件大小和 SHA-256 是字体迁移时的记录。

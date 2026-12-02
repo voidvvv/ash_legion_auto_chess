@@ -46,7 +46,7 @@ public final class StatPipeline {
 
         float[] values = new float[StatKey.values().length];
         for (StatKey key : StatKey.values()) {
-            // Q1 裁决 2026-11-21（计划 CP1 缺陷已修）：v5 §〇 锚点 ×k 仅血/攻/甲/攻速；敌方暴击保持模板值
+            // 波次倍率应用于全部基础属性，暴击率和暴击伤害除外。星级倍率仍应用于全部键。
             float effectiveScale = (key == StatKey.CRIT_CHANCE || key == StatKey.CRIT_DAMAGE) ? 1f : scale;
             float raw = templateValue(base, key) * starMult * effectiveScale;
             values[key.ordinal()] = combine(raw, merged.addOf(key), merged.pctOf(key));

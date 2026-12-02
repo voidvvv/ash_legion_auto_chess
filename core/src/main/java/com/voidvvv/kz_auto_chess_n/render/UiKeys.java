@@ -171,12 +171,35 @@ public final class UiKeys {
     /** 全部 id（与 {@link #ALL} 同序；不可变——供 {@link PlaceholderKeys#enumerateFor} 逐 key 对账） */
     public static final List<String> IDS;
 
+    public static final List<Entry> CHARACTER_FRAMES = Collections.unmodifiableList(Arrays.asList(
+            characterFrame("cost_1"), characterFrame("cost_2"), characterFrame("cost_3"),
+            characterFrame("cost_4"), characterFrame("cost_5"), characterFrame("boss")));
+
+    public static final List<Entry> CHARACTER_ICONS = Collections.unmodifiableList(Arrays.asList(
+            characterIcon("star", 12), statIcon("hp"), statIcon("attack"), statIcon("armor"),
+            statIcon("attack_speed"), statIcon("range"), statIcon("move_speed"), statIcon("lifesteal"),
+            statIcon("energy_gain_rate"), statIcon("skill_power"), statIcon("crit_chance"), statIcon("crit_damage")));
+
+    private static Entry statIcon(String key) {
+        return characterIcon("stat_" + key, 16);
+    }
+
+    private static Entry characterIcon(String key, int size) {
+        return new Entry("ui_character_" + key, size, size, 0, 0, 0, 0);
+    }
+
+    private static Entry characterFrame(String suffix) {
+        return new Entry("ui_character_frame_" + suffix, 36, 36, 8, 8, 8, 8);
+    }
+
     private static final Map<String, Entry> BY_ID;
 
     static {
         List<Entry> all = new ArrayList<Entry>(REQUIRED);
         all.addAll(BONUS);
         all.addAll(BUTTONS);
+        all.addAll(CHARACTER_FRAMES);
+        all.addAll(CHARACTER_ICONS);
         ALL = Collections.unmodifiableList(all);
         List<String> ids = new ArrayList<String>(all.size());
         Map<String, Entry> byId = new HashMap<String, Entry>();

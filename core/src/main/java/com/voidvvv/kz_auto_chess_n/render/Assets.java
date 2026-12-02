@@ -58,7 +58,9 @@ public final class Assets {
         /** 正文/棋子技能与剧情描述：霞鹜文楷 Regular 子集，2× 栅格 17px → 逻辑 8.5px。 */
         BODY("font/ember-legion-kai.ttf", 17, 8.5f, null),
         /** UI 标签/数值/按钮/页签：思源宋体 CN Regular 子集，2× 栅格 20px → 逻辑 10px。 */
-        UI("font/ember-legion-song.ttf", 20, 10f, null);
+        UI("font/ember-legion-song.ttf", 20, 10f, null),
+        REFERENCE_TITLE("font/ember-legion-hei.ttf", 24, 12f, null),
+        READING_BODY("font/ember-legion-kai.ttf", 24, 12f, null);
 
         private final String path;
         private final int rasterSize;
@@ -276,6 +278,10 @@ public final class Assets {
     }
 
     /** 标题字体（黑体；逻辑 20px，2× 栅格 40px）。 */
+    public BitmapFont referenceTitleFont() { return font(FontRole.REFERENCE_TITLE); }
+
+    public BitmapFont readingFont() { return font(FontRole.READING_BODY); }
+
     public BitmapFont titleFont() {
         return font(FontRole.TITLE);
     }
@@ -327,11 +333,16 @@ public final class Assets {
             generator = new FreeTypeFontGenerator(fontFile);
             FreeTypeFontParameter parameter = new FreeTypeFontParameter();
             parameter.size = role.rasterSize();
-            parameter.characters = role == FontRole.TITLE
-                    ? loadCharacters(role.extraCharacters()) : loadFontCharacters();
+            if (role == FontRole.REFERENCE_TITLE) {
+                FileHandle names = Gdx.files.internal("font/reference-title.txt");
+                parameter.characters = names.exists() ? loadCharacters(names.readString("UTF-8").trim()) : loadFontCharacters();
+            } else {
+                parameter.characters = role == FontRole.TITLE
+                        ? loadCharacters(role.extraCharacters()) : loadFontCharacters();
+            }
             parameter.kerning = false;
             parameter.mono = false; // 矢量字形保留灰度抗锯齿（像素字体时代的 1-bit 硬边不适用）
-            parameter.hinting = role == FontRole.BODY
+            parameter.hinting = role == FontRole.BODY || role == FontRole.READING_BODY
                     ? FreeTypeFontGenerator.Hinting.AutoSlight
                     : FreeTypeFontGenerator.Hinting.AutoMedium;
             parameter.genMipMaps = false;
